@@ -23,35 +23,47 @@ export default function AIChat({ userData }: { userData: any }) {
     const lower = msg.toLowerCase();
     const balance = userData.accounts.reduce((s:any, a:any) => s + Number(a.balance), 0).toFixed(2);
     
+    // Бюджет 50/30/20
+    const calcMatch = lower.match(/(\d+)/);
+    if (calcMatch && /посчитай|бюджет|рассчитай/i.test(lower)) {
+        const val = Number(calcMatch[1]);
+        return `Расчёт на ${val}: 50% (Нужды) = ${(val * 0.5).toFixed(2)}, 30% (Желания) = ${(val * 0.3).toFixed(2)}, 20% (Копилка) = ${(val * 0.2).toFixed(2)}.`;
+    }
+
     if (/привет|здравствуй|хай|утро/i.test(lower)) {
-        return `Привет! Твой текущий баланс ${balance}. Хочешь разберем расходы, посчитаем бюджет или спланируем цель?`;
+        return `Привет! Твой текущий баланс ${balance}. Чем помогу сегодня?`;
     }
     if (/баланс|деньги|сколько/i.test(lower)) {
-        return `Твои счета: ` + userData.accounts.map((a:any) => `${a.name}: ${a.balance}`).join(", ") + `. Всего: ${balance}.`;
+        return `Твой общий баланс ${balance}. Счета: ` + userData.accounts.map((a:any) => `${a.name}: ${Number(a.balance).toFixed(2)}`).join(", ");
     }
     if (/траты|расход|куда/i.test(lower)) {
-        return `В этом месяце ты потратил значительную сумму. Попробуй ограничить категорию 'Еда' — это поможет сэкономить до 10%!`;
+        return `Для детального анализа расходов загляни в график на дашборде.`;
     }
     if (/цел|накопить/i.test(lower)) {
-        return `Чтобы быстрее накопить, попробуй откладывать хотя бы 10% с каждого дохода. У тебя сейчас ${userData.goals.length} активных целей.`;
+        return `У тебя ${userData.goals.length} целей. Помни про правило 10% от дохода!`;
     }
-    const tips = [
-        "Не забывай вести учет мелочей — из них складывается бюджет.",
-        "Правило 50/30/20 помогает держать финансы под контролем.",
-        "Регулярные платежи лучше оплачивать сразу, чтобы не забыть.",
-        "Иногда стоит пересмотреть подписки, которыми ты не пользуешься.",
-        "Откладывай деньги сразу после получения зарплаты."
-    ];
-    return tips[Math.floor(Math.random() * tips.length)];
+    
+    return `Я отвечу на любой вопрос по бюджету! Чтобы получить расширенный разбор, вставь свой Gemini API-ключ в поле 'API' сверху.`;
   };
 
   const sendMessage = async () => {
     if (!input.trim()) return;
     let responseText = "";
+    
     if (apiKey) {
-        const res = await fetch("/api/chat", { method: "POST", body: JSON.stringify({ message: input, apiKey, userData, history: messages }) });
-        const data = await res.json();
-        responseText = data.response;
+        try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, { 
+                method: "POST", 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: `Ты финансовый помощник. Вот данные пользователя: ${JSON.stringify(userData)}. Вопрос: ${input}` }] }]
+                }) 
+            });
+            const data = await res.json();
+            responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Ошибка API";
+        } catch {
+            responseText = "Не удалось связаться с Gemini. Проверь ключ.";
+        }
     } else {
         responseText = getLocalResponse(input);
     }
