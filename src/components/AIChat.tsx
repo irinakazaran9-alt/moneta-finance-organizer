@@ -1,28 +1,12 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
-import { playDingSound } from "@/lib/audio";
+import { useState, useRef } from "react";
 
 export default function AIChat({ userData }: { userData: any }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
-  const [messages, setMessages] = useState<any[]>([{ role: "ai", text: "Привет! Я Монета AI — твой финансовый помощник." }]);
+  const [messages, setMessages] = useState<any[]>([{ role: "ai", text: "Привет! Я Монета AI, твой финансовый помощник." }]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [notification, setNotification] = useState<any>(null);
-  const pos = useRef({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const initAudio = () => { playDingSound(); window.removeEventListener('click', initAudio); };
-    window.addEventListener('click', initAudio);
-    const timer = setTimeout(() => {
-        if (!isOpen) {
-            playDingSound();
-            setUnread(1);
-            setNotification({ role: "ai", text: "Привет! Чем помочь сегодня?" });
-        }
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, []);
+  const chatRef = useRef<HTMLDivElement>(null);
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -38,27 +22,21 @@ export default function AIChat({ userData }: { userData: any }) {
     const data = await res.json();
     setIsTyping(false);
     setMessages(prev => [...prev, { role: "ai", text: data.response }]);
-    
-    if (!isOpen) {
-        playDingSound();
-        setUnread(prev => prev + 1);
-        setNotification({ role: "ai", text: data.response });
-    }
   };
 
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const dragStart = useRef({ x: 0, y: 0 });
+
   return (
-    <div className="fixed bottom-4 right-4 z-50">
-      {notification && !isOpen && (
-        <div className="absolute bottom-20 right-0 w-64 bg-white border shadow-2xl p-4 rounded-xl cursor-move" 
-             draggable onDragEnd={(e) => { pos.current = { x: e.clientX, y: e.clientY }; }}
-             onClick={() => { setIsOpen(true); setNotification(null); setUnread(0); }}>
-          <button onClick={(e) => { e.stopPropagation(); setNotification(null); }} className="absolute top-1 right-2">×</button>
-          <div className="flex items-center gap-2 mb-2"><img src="/icon.svg" className="w-6 h-6" /> <h4 className="font-bold text-xs">Монета AI</h4></div>
-          <p className="text-xs">{notification.text}</p>
-        </div>
-      )}
-      <button onClick={() => { setIsOpen(!isOpen); setUnread(0); setNotification(null); }} className="bg-[#234231] text-white p-4 rounded-full shadow-lg relative cursor-move">
-        💬 {unread > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold">{unread}</span>}
+    <div className="fixed z-50" style={{ bottom: 16 + pos.y, right: 16 + pos.x }}>
+      <button 
+        onClick={() => setIsOpen(!isOpen)}
+        draggable
+        onDragStart={(e) => { dragStart.current = { x: e.clientX, y: e.clientY }; }}
+        onDragEnd={(e) => { setPos({ x: pos.x - (e.clientX - dragStart.current.x), y: pos.y - (e.clientY - dragStart.current.y) }); }}
+        className="bg-[#234231] text-white p-4 rounded-full shadow-lg cursor-grab"
+      >
+        💬
       </button>
       {isOpen && (
         <div className="absolute bottom-20 right-0 w-80 bg-white border rounded-xl shadow-2xl h-96 flex flex-col">
