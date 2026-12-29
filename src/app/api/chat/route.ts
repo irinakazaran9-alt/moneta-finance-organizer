@@ -2,38 +2,33 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(req: NextRequest) {
   const { message, userData, history } = await req.json();
-  const systemPrompt = `Ты — Монета AI, дружелюбный финансовый помощник. Учитывай данные пользователя: ${JSON.stringify(userData)}. Отвечай строго на русском, по существу, без технических подробностей.`;
+  const apiKey = process.env.GEMINI_API_KEY;
   
-  const channels = [
-    async () => {
-      const vqdRes = await fetch('https://duckduckgo.com/duckchat/v1/status', { headers: { 'x-vqd-accept': '1' } });
-      const vqd = vqdRes.headers.get('x-vqd-4');
-      const res = await fetch('https://duckduckgo.com/duckchat/v1/chat', {
-        method: 'POST',
-        headers: { 'x-vqd-4': vqd!, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'gpt-4o-mini', messages: [...history, { role: 'user', content: message }] })
-      });
-      return await res.text();
-    },
-    async () => {
-      const res = await fetch(`https://text.pollinations.ai/?seed=${Math.floor(Math.random() * 1000000)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: [{ role: 'system', content: systemPrompt }, ...history, { role: 'user', content: message }], model: 'openai' })
-      });
-      return await res.text();
+  const getLocalResponse = (msg: string) => {
+    const lower = msg.toLowerCase();
+    const balance = userData.accounts.reduce((s:any, a:any) => s + Number(a.balance), 0).toFixed(2);
+    if (lower.includes('бюджет') || lower.includes('посчитай')) {
+        const val = Number(msg.match(/(\d+)/)?.[1] || 0);
+        return val ? `Расчёт на ${val}: 50% (Нужды) = ${(val * 0.5).toFixed(2)}, 30% (Желания) = ${(val * 0.3).toFixed(2)}, 20% (Копилка) = ${(val * 0.2).toFixed(2)}.` : "Введите сумму для расчёта.";
     }
-  ];
+    if (lower.includes('баланс')) return `Твой текущий баланс: ${balance}.`;
+    return "Монета AI на связи! Чем помочь с твоими финансами?";
+  };
 
-  for (const channel of channels) {
+  if (apiKey) {
     try {
-      const response = await channel();
-      if (response && !/Free limit|rate limit|API key|429|Error/i.test(response)) {
-        return NextResponse.json({ response });
-      }
-    } catch (e) { continue; }
-    await new Promise(resolve => setTimeout(resolve, 1500));
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, { 
+            method: "POST", 
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: `Ты финансовый помощник. Данные: ${JSON.stringify(userData)}. Вопрос: ${message}` }] }]
+            }) 
+        });
+        const data = await res.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return NextResponse.json({ response: text });
+    } catch (e) {}
   }
 
-  return NextResponse.json({ response: "Монета AI временно занята, попробуй через пару секунд!" });
+  return NextResponse.json({ response: getLocalResponse(message) });
 }
