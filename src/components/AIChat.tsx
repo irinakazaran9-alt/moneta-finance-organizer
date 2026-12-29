@@ -1,15 +1,27 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { playDingSound } from "@/lib/audio";
 
 export default function AIChat({ userData }: { userData: any }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
   const [messages, setMessages] = useState<any[]>([{ role: "ai", text: "Привет! Я Монета AI — твой личный финансовый помощник 🪙. Чем могу помочь сегодня?" }]);
   const [input, setInput] = useState("");
   const [apiKey, setApiKey] = useState(typeof window !== 'undefined' ? localStorage.getItem("gemini_key") || "" : "");
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+        if (!isOpen) {
+            playDingSound();
+            setUnread(1);
+        }
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
   const getLocalResponse = (msg: string) => {
     const lower = msg.toLowerCase();
-    const balance = userData.accounts.reduce((s:any, a:any) => s + a.balance, 0).toFixed(2);
+    const balance = userData.accounts.reduce((s:any, a:any) => s + Number(a.balance), 0).toFixed(2);
     
     if (/привет|здравствуй|хай|утро/i.test(lower)) {
         return `Привет! Твой текущий баланс ${balance}. Хочешь разберем расходы, посчитаем бюджет или спланируем цель?`;
@@ -45,11 +57,16 @@ export default function AIChat({ userData }: { userData: any }) {
     }
     setMessages(prev => [...prev, { role: "user", text: input }, { role: "ai", text: responseText }]);
     setInput("");
+    playDingSound();
+    if (!isOpen) setUnread(prev => prev + 1);
   };
 
   return (
     <div className="fixed bottom-4 right-4 z-50">
-      <button onClick={() => setIsOpen(!isOpen)} className="bg-[#234231] text-white p-4 rounded-full shadow-lg">💬</button>
+      <button onClick={() => { setIsOpen(!isOpen); setUnread(0); }} className="bg-[#234231] text-white p-4 rounded-full shadow-lg relative">
+        💬
+        {unread > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold">{unread}</span>}
+      </button>
       {isOpen && (
         <div className="absolute bottom-20 right-0 w-80 bg-white border rounded-md shadow-xl h-96 flex flex-col">
           <div className="bg-slate-100 p-3 flex items-center gap-2 border-b">
