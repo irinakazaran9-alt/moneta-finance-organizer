@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-[#cfe8b0] text-slate-900 min-h-screen; }
+  .card { @apply bg-white p-6 border border-slate-300 rounded-md shadow-sm; }
+  .btn-accent { @apply bg-[#1b3326] text-white px-4 py-2 rounded hover:bg-[#274736] transition; }
+  .btn-gold { @apply bg-amber-600 text-white px-4 py-2 rounded hover:bg-amber-700 transition; }
+  input, select { @apply bg-white; }
+}
