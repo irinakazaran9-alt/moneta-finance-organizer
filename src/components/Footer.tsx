@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 
 export default function Footer() {
   const [copied, setCopied] = useState(false);
@@ -35,7 +36,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="max-w-7xl mx-auto mt-8 pt-4 border-t border-slate-700 text-center text-xs text-slate-400">
-          © 2026 Монета. Все права защищены. <a href="/privacy" className="hover:underline ml-4">Политика конфиденциальности</a>
+          © 2026 Монета. Все права защищены. <Link href="/privacy" className="hover:underline ml-4">Политика конфиденциальности</Link>
         </div>
       </footer>
   );

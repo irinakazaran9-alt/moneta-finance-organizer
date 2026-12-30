@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 import { getStored, setStored, initialCategories } from "@/lib/store";
+import AboutSection from "@/components/AboutSection";
 import Footer from "@/components/Footer";
 import CSVImport from "@/components/CSVImport";
 import ExportCSV from "@/components/ExportCSV";
@@ -158,6 +159,7 @@ function DashboardContent() {
           </table>
         </div>
       </div>
+        <AboutSection />
       <Footer />
     </main>
   );

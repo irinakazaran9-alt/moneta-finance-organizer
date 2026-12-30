@@ -26,8 +26,52 @@ export default function GoalsComponent({ goals, accounts, onUpdate }: { goals: a
         const gList = getStored("goals", []);
         const gIdx = gList.findIndex(g => g.id === goalId);
         if (gIdx > -1) {
+            const wasBelow = gList[gIdx].saved < gList[gIdx].target;
             gList[gIdx].saved += amount;
             setStored("goals", gList);
+            
+            if (wasBelow && gList[gIdx].saved >= gList[gIdx].target) {
+                const canvas = document.createElement("canvas");
+                canvas.style.position = "fixed";
+                canvas.style.top = "0";
+                canvas.style.left = "0";
+                canvas.style.width = "100vw";
+                canvas.style.height = "100vh";
+                canvas.style.pointerEvents = "none";
+                canvas.style.zIndex = "9999";
+                document.body.appendChild(canvas);
+
+                const ctx = canvas.getContext("2d");
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+
+                const particles = Array.from({ length: 150 }, () => ({
+                  x: Math.random() * canvas.width,
+                  y: Math.random() * canvas.height - canvas.height,
+                  vx: (Math.random() - 0.5) * 5,
+                  vy: Math.random() * 5 + 2,
+                  color: `hsl(${Math.random() * 360}, 70%, 60%)`,
+                  size: Math.random() * 5 + 2
+                }));
+
+                const animate = (time: number) => {
+                  ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                  });
+                  if (time < 3500) requestAnimationFrame((t) => animate(t));
+                  else {
+                    document.body.removeChild(canvas);
+                    alert("Поздравляем! Финансовая цель достигнута!");
+                  }
+                };
+                requestAnimationFrame(animate);
+            }
         }
         
         const trans = getStored("transactions", []);
