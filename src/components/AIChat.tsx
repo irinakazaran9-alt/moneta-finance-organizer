@@ -81,7 +81,16 @@ export default function AIChat({ userData }: { userData: any }) {
 
   return (
     <div className="fixed bottom-5 right-5 z-50">
-      {!isOpen && <button onClick={() => setIsOpen(true)} className="bg-[#234231] text-white p-4 rounded-full shadow-lg">🪙</button>}
+      {!isOpen && (
+        <button 
+          onClick={() => setIsOpen(true)} 
+          className="bg-[#234231] text-white p-4 rounded-full shadow-[0_0_15px_rgba(0,0,0,0.3)] border border-white/20 hover:scale-105 transition-transform"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </button>
+      )}
       {isOpen && (
         <div ref={chatRef} style={{ transform: isDragging ? 'scale(1.02)' : 'none', left: position.x || 'auto', top: position.y || 'auto' }} className={`absolute bottom-20 right-0 w-80 bg-white border rounded-xl shadow-xl h-[400px] flex flex-col transition-all ${isDragging ? 'shadow-2xl' : ''}`}>
           <div onMouseDown={handleMouseDown} className="p-3 bg-slate-100 border-b flex items-center gap-2 cursor-grab active:cursor-grabbing rounded-t-xl">
