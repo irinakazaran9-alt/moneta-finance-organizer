@@ -5,6 +5,7 @@ import AIChat from "@/components/AIChat";
 import Footer from "@/components/Footer";
 import CSVImport from "@/components/CSVImport";
 import ExportCSV from "@/components/ExportCSV";
+import CountrySelect from "@/components/CountrySelect";
 import BudgetCalculator from "@/components/BudgetCalculator";
 import GoalsComponent from "@/components/GoalsComponent";
 import SubscriptionsComponent from "@/components/SubscriptionsComponent";
