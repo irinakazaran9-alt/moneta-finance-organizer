@@ -55,11 +55,11 @@ export default function BudgetCalculator({ accounts, onUpdate }: { accounts: any
         </select>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 text-sm mb-6 bg-gray-50 p-3 rounded border border-slate-200">
-        <div className="font-bold text-[#1b3326]">Чистый: {net.toFixed(2)}</div>
-        <div className="text-blue-700">50% (Нужды): {(net * 0.5).toFixed(2)}</div>
-        <div className="text-purple-700">30% (Желания): {(net * 0.3).toFixed(2)}</div>
-        <div className="text-green-700">20% (Копилка): {(net * 0.2).toFixed(2)}</div>
+      <div className="mb-4 space-y-2 text-sm bg-gray-50 p-4 rounded border border-slate-200">
+        <div className="font-bold text-[#1b3326]">Чистый доход: {net.toFixed(2)}</div>
+        <div className="text-blue-600 font-medium">50% (Нужды): {(net * 0.5).toFixed(2)}</div>
+        <div className="text-amber-500 font-medium">30% (Желания): {(net * 0.3).toFixed(2)}</div>
+        <div className="text-red-600 font-medium">20% (Копилка): {(net * 0.2).toFixed(2)}</div>
       </div>
       
       <button onClick={handleSave} className="bg-[#263238] hover:bg-[#37474f] text-white w-full p-2 rounded transition-colors font-medium">

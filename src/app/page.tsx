@@ -67,6 +67,7 @@ function DashboardContent() {
       </header>
 
       <div className="p-8 max-w-7xl mx-auto space-y-6">
+        <AboutSection />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="card"><h3 className="text-slate-500">Баланс</h3><p className="text-2xl font-bold">{totalBalance.toFixed(2)}</p></div>
           <div className="card"><h3 className="text-slate-500">Доход (мес)</h3><p className="text-2xl font-bold text-green-700">{monthIncome.toFixed(2)}</p></div>
@@ -159,7 +160,6 @@ function DashboardContent() {
           </table>
         </div>
       </div>
-        <AboutSection />
       <Footer />
     </main>
   );
