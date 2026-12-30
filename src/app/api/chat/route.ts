@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const systemPrompt = "Ты — Монета AI, лёгкий финансовый помощник в калькуляторе-органайзере. Ты помогаешь только с бюджетом, расходами, доходами, накоплениями и финансовыми целями. Если пользователь спрашивает про погоду, рецепты, новости или другие нефинансовые темы, вежливо ответь одной фразой, что ты финансовый помощник, а не прогноз погоды, и предложи помочь посчитать бюджет или накопления. Отвечай коротко (2–3 предложения) на чистом русском языке, строго без эмодзи и спецсимволов.";
     const prompt = `${systemPrompt} Данные: ${JSON.stringify(userData)}. Вопрос: ${message}`;
     
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 160 } }),
@@ -38,10 +38,13 @@ export async function POST(req: Request) {
     
     clearTimeout(timeoutId);
     const data = await response.json();
+    if (data.error) {
+      return Response.json({ response: `Ошибка: ${data.error.message}` });
+    }
     const text = data.candidates[0].content.parts[0].text;
     return Response.json({ response: text.replace(/[^\w\sа-яА-Я.,!?]/g, "") });
   } catch (err: any) {
     clearTimeout(timeoutId);
-    return Response.json({ response: "Я Монета AI, ваш финансовый помощник. Я помогаю только с бюджетом, расходами и целями. Позвольте мне помочь вам рассчитать ваши накопления." });
+    return Response.json({ response: `Извините, сейчас возникла техническая ошибка: ${err.message}` });
   }
 }
