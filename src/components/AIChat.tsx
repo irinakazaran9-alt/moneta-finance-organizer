@@ -17,21 +17,26 @@ export default function AIChat({ userData }: { userData: any }) {
   }, [messages]);
 
   const handleMouseDown = (e: React.MouseEvent, isButton: boolean) => {
+    if (!isButton && (e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+
     setIsDragging(false);
     dragStart.current = { x: e.clientX, y: e.clientY };
+
     const handleMouseMove = (me: MouseEvent) => {
       if (Math.abs(me.clientX - dragStart.current.x) > 5 || Math.abs(me.clientY - dragStart.current.y) > 5) {
         setIsDragging(true);
-        let x = Math.max(20, Math.min(window.innerWidth - 340, me.clientX - 30));
-        let y = Math.max(20, Math.min(window.innerHeight - 420, me.clientY - 30));
-        setPosition({ x: window.innerWidth - x - 60, y: window.innerHeight - y - 60 });
+        let newX = Math.max(16, Math.min(window.innerWidth - (isOpen ? 340 : 60), me.clientX - 30));
+        let newY = Math.max(16, Math.min(window.innerHeight - (isOpen ? 440 : 60), me.clientY - 30));
+        setPosition({ x: window.innerWidth - newX - (isOpen ? 320 : 60), y: window.innerHeight - newY - (isOpen ? 400 : 60) });
       }
     };
+
     const handleMouseUp = () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
       if (!isDragging && isButton) setIsOpen(prev => !prev);
     };
+
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", handleMouseUp);
   };
@@ -53,14 +58,14 @@ export default function AIChat({ userData }: { userData: any }) {
   };
 
   return (
-    <div className="fixed z-50" style={{ bottom: position.y, right: position.x }}>
+    <div className="fixed z-50" style={{ bottom: isOpen ? '96px' : position.y, right: isOpen ? '24px' : position.x }}>
       {!isOpen && (
         <button onMouseDown={(e) => handleMouseDown(e, true)} className="bg-[#234231] text-white p-4 rounded-full shadow-lg border border-white/20 hover:scale-105 transition-transform cursor-grab">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </button>
       )}
       {isOpen && (
-        <div ref={chatRef} className="w-80 bg-white border rounded-xl shadow-2xl h-[400px] flex flex-col">
+        <div ref={chatRef} className="w-80 bg-white border rounded-xl shadow-2xl h-[400px] flex flex-col cursor-default">
           <div onMouseDown={(e) => handleMouseDown(e, false)} className="p-3 bg-slate-100 border-b flex items-center justify-between cursor-grab rounded-t-xl">
             <h3 className="font-bold text-sm">Монета AI</h3>
             <button onClick={() => setIsOpen(false)}>×</button>
