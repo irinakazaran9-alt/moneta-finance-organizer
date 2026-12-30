@@ -25,17 +25,19 @@ export default function TransactionForm({ accounts, categories, country, onUpdat
     }
   };
 
+  const [amountError, setAmountError] = useState(false);
   const saveTransaction = () => {
     const accId = form.accountId || accounts[0]?.id;
-    if (!accId || !form.amount) return alert("Заполните сумму и выберите счет");
+    if (!accId || !form.amount) return setAmountError(true);
 
     const accs = getStored("accounts", []);
     const acc = accs.find(a => a.id === accId);
-    if (!acc) return alert("Счет не найден");
+    if (!acc) return;
     if (form.type === "expense" && Number(acc.balance) < Number(form.amount)) {
-        return alert("Недостаточно средств на счете");
+        setAmountError(true);
+        return;
     }
-
+    setAmountError(false);
     const amount = Number(form.amount) * (form.type === "expense" ? -1 : 1);
     
     const accIdx = accs.findIndex(a => a.id === accId);
@@ -83,7 +85,8 @@ export default function TransactionForm({ accounts, categories, country, onUpdat
 
       <div>
         <label className="block text-sm font-medium mb-1">Сумма</label>
-        <input value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} type="number" step="0.01" placeholder="Например: 250" className="border p-2 rounded w-full bg-white" required />
+        <input value={form.amount} onChange={e => { setForm({...form, amount: e.target.value}); setAmountError(false); }} type="number" step="0.01" placeholder="Например: 250" className={`border p-2 rounded w-full bg-white ${amountError ? "border-red-500 text-red-600" : ""}`} required />
+        {amountError && <p className="text-red-500 text-xs mt-1">Недостаточно средств на счете</p>}
       </div>
 
       <div>

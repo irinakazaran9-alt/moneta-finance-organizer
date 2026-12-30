@@ -105,7 +105,7 @@ function DashboardContent() {
             <div className="grid grid-cols-2 gap-2">
                <input id="new-acc-name" placeholder="Название" className="border p-2 rounded text-sm" />
                <input id="new-acc-bal" type="number" placeholder="Баланс" className="border p-2 rounded text-sm" />
-               <select id="new-acc-cur" className="border p-2 rounded text-sm"><option>UAH</option><option>USD</option><option>EUR</option><option>RUB</option></select>
+               <select id="new-acc-cur" className="border p-2 rounded text-sm"><option>UAH</option><option>USD</option><option>EUR</option></select>
                <button onClick={() => {
                  const name = (document.getElementById("new-acc-name") as HTMLInputElement).value;
                  const bal = (document.getElementById("new-acc-bal") as HTMLInputElement).value;
@@ -120,6 +120,12 @@ function DashboardContent() {
                  }
                }} className="bg-[#263238] text-white p-2 rounded hover:bg-[#37474f] transition-colors text-sm">Добавить счет</button>
             </div>
+            <button onClick={() => {
+                if (confirm("Вы уверены, что хотите удалить все данные?")) {
+                    localStorage.clear();
+                    refreshData();
+                }
+            }} className="w-full mt-4 text-red-500 text-xs hover:underline">Очистить все данные</button>
           </div>
           <GoalsComponent goals={goals} accounts={accounts} onUpdate={refreshData} />
         </div>
