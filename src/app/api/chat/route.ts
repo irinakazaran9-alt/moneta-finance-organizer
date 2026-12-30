@@ -22,7 +22,26 @@ export async function POST(req: Request) {
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
   const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
-  const prompt = `Ты финансовый помощник. Вот данные пользователя: ${JSON.stringify(userData)}. Пользователь спрашивает: ${message}`;
-  const result = await model.generateContent(prompt);
-  return Response.json({ response: result.response.text() });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 1500);
+
+  try {
+    const systemPrompt = "Ты — Монета AI, лёгкий финансовый помощник в калькуляторе-органайзере. Ты помогаешь только с бюджетом, расходами, доходами, накоплениями и финансовыми целями. Если пользователь спрашивает про погоду, рецепты, новости или другие нефинансовые темы, вежливо ответь одной фразой, что ты финансовый помощник, а не прогноз погоды, и предложи помочь посчитать бюджет или накопления. Отвечай коротко (2–3 предложения) на чистом русском языке, строго без эмодзи и спецсимволов.";
+    const prompt = `${systemPrompt} Данные: ${JSON.stringify(userData)}. Вопрос: ${message}`;
+    
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 160 } }),
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    const data = await response.json();
+    const text = data.candidates[0].content.parts[0].text;
+    return Response.json({ response: text.replace(/[^\w\sа-яА-Я.,!?]/g, "") });
+  } catch (err: any) {
+    clearTimeout(timeoutId);
+    return Response.json({ response: "Я Монета AI, ваш финансовый помощник. Я помогаю только с бюджетом, расходами и целями. Позвольте мне помочь вам рассчитать ваши накопления." });
+  }
 }

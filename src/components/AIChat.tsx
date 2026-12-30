@@ -3,11 +3,12 @@ import { useState, useEffect, useRef } from "react";
 
 export default function AIChat({ userData }: { userData: any }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<any[]>([{ role: "ai", text: "Привет! Я Монета AI — твой личный финансовый помощник 🪙." }]);
+  const [messages, setMessages] = useState<any[]>([{ role: "ai", text: "Привет. Я Монета AI, ваш финансовый помощник." }]);
   const [input, setInput] = useState("");
   const [usage, setUsage] = useState({ date: "", count: 0 });
   const [timeLeft, setTimeLeft] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -18,15 +19,18 @@ export default function AIChat({ userData }: { userData: any }) {
     const stored = JSON.parse(localStorage.getItem("moneta_ai_daily_usage") || '{"date": "", "count": 0}');
     if (stored.date !== today) {
       setUsage({ date: today, count: 0 });
-      localStorage.setItem("moneta_ai_daily_usage", JSON.stringify({ date: today, count: 0 }));
     } else {
       setUsage(stored);
     }
+  }, []);
 
+  useEffect(() => {
     const timer = setInterval(() => {
+      if (cooldown > 0) setCooldown(prev => prev - 1);
       const now = new Date();
       const end = new Date();
-      end.setHours(24, 0, 0, 0);
+      end.setDate(end.getDate() + 1);
+      end.setHours(0, 0, 0, 0);
       const diff = end.getTime() - now.getTime();
       const h = Math.floor(diff / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
@@ -34,7 +38,31 @@ export default function AIChat({ userData }: { userData: any }) {
       setTimeLeft(`${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`);
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [cooldown]);
+
+  const sendMessage = async () => {
+    if (usage.count >= 5 || !input.trim() || isLoading || cooldown > 0) return;
+    setIsLoading(true);
+    setCooldown(3);
+    
+    const newCount = usage.count + 1;
+    const newUsage = { date: new Date().toISOString().split('T')[0], count: newCount };
+    setUsage(newUsage);
+    localStorage.setItem("moneta_ai_daily_usage", JSON.stringify(newUsage));
+
+    setMessages(prev => [...prev, { role: "user", text: input }]);
+    const currentInput = input;
+    setInput("");
+
+    try {
+      const res = await fetch("/api/chat", { method: "POST", body: JSON.stringify({ message: currentInput, userData }) });
+      const data = await res.json();
+      setMessages(prev => [...prev, { role: "ai", text: data.response }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "ai", text: "Ошибка связи." }]);
+    }
+    setIsLoading(false);
+  };
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
@@ -45,10 +73,8 @@ export default function AIChat({ userData }: { userData: any }) {
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isDragging) return;
-      let x = e.clientX - offset.current.x;
-      let y = e.clientY - offset.current.y;
-      x = Math.max(0, Math.min(x, window.innerWidth - 320));
-      y = Math.max(0, Math.min(y, window.innerHeight - 400));
+      let x = Math.max(20, Math.min(e.clientX - offset.current.x, window.innerWidth - 340));
+      let y = Math.max(20, Math.min(e.clientY - offset.current.y, window.innerHeight - 420));
       setPosition({ x, y });
     };
     const handleMouseUp = () => setIsDragging(false);
@@ -62,57 +88,28 @@ export default function AIChat({ userData }: { userData: any }) {
     };
   }, [isDragging]);
 
-  const sendMessage = async () => {
-    if (usage.count >= 5 || !input.trim() || isLoading) return;
-    setIsLoading(true);
-    const newUsage = { ...usage, count: usage.count + 1 };
-    setUsage(newUsage);
-    localStorage.setItem("moneta_ai_daily_usage", JSON.stringify(newUsage));
-
-    setMessages(prev => [...prev, { role: "user", text: input }]);
-    const currentInput = input;
-    setInput("");
-
-    const res = await fetch("/api/chat", { method: "POST", body: JSON.stringify({ message: currentInput, userData }) });
-    const data = await res.json();
-    setMessages(prev => [...prev, { role: "ai", text: data.response }]);
-    setIsLoading(false);
-  };
-
   return (
-    <div className="fixed bottom-5 right-5 z-50">
-      {!isOpen && (
-        <button 
-          onClick={() => setIsOpen(true)} 
-          className="bg-[#234231] text-white p-4 rounded-full shadow-[0_0_15px_rgba(0,0,0,0.3)] border border-white/20 hover:scale-105 transition-transform"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-          </svg>
-        </button>
-      )}
+    <div className="fixed bottom-6 right-6 z-50">
+      {!isOpen && <button onClick={() => setIsOpen(true)} className="bg-[#234231] text-white p-4 rounded-full shadow-lg border border-white/20"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>}
       {isOpen && (
-        <div ref={chatRef} style={{ transform: isDragging ? 'scale(1.02)' : 'none', left: position.x || 'auto', top: position.y || 'auto' }} className={`absolute bottom-20 right-0 w-80 bg-white border rounded-xl shadow-xl h-[400px] flex flex-col transition-all ${isDragging ? 'shadow-2xl' : ''}`}>
-          <div onMouseDown={handleMouseDown} className="p-3 bg-slate-100 border-b flex items-center gap-2 cursor-grab active:cursor-grabbing rounded-t-xl">
-            <img src="/icon.svg" className="w-8 h-8" />
-            <div className="flex-1"><h3 className="font-bold text-sm">Монета AI</h3><p className="text-[10px] text-green-600">В сети</p></div>
-            <button onClick={() => setIsOpen(false)} className="text-slate-500 hover:text-black font-bold">×</button>
+        <div ref={chatRef} style={{ left: position.x || 'auto', top: position.y || 'auto' }} className="fixed bottom-20 right-6 w-80 bg-white border rounded-xl shadow-2xl h-[400px] flex flex-col z-50">
+          <div onMouseDown={handleMouseDown} className="p-3 bg-slate-100 border-b flex items-center justify-between cursor-grab rounded-t-xl">
+            <h3 className="font-bold text-sm">Монета AI</h3>
+            <button onClick={() => setIsOpen(false)}>×</button>
           </div>
-          <div className="flex-1 overflow-y-auto p-3 space-y-2">
-            {messages.map((m, i) => <div key={i} className={`p-2 rounded text-sm ${m.role === 'user' ? 'bg-blue-100 ml-auto' : 'bg-slate-100 mr-auto'}`}>{m.text}</div>)}
-            {isLoading && <div className="p-2 bg-slate-100 mr-auto rounded text-sm animate-pulse">Монета AI печатает...</div>}
+          <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
+            {messages.map((m, i) => <div key={i} className={`p-2 rounded ${m.role === 'user' ? 'bg-blue-100 ml-auto' : 'bg-slate-100 mr-auto'}`}>{m.text}</div>)}
+            {isLoading && <div className="p-2 text-xs text-slate-500 animate-pulse">Печатаю...</div>}
           </div>
-          <div className="text-[11px] text-slate-500 p-2 border-t">ИИ может ошибаться. Не является финансовой рекомендацией.</div>
+          <div className="p-3 border-t text-[10px] text-slate-500">ИИ может ошибаться. Не является финансовой рекомендацией.</div>
           <div className="p-2 border-t">
             {usage.count < 5 ? (
               <div className="flex gap-2">
-                <input disabled={isLoading} value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); } }} className="border p-1 flex-1 rounded text-sm" placeholder="Ваш вопрос..." />
-                <button disabled={isLoading} onClick={sendMessage} className="bg-blue-600 text-white px-3 rounded">➤</button>
+                <input disabled={isLoading} value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') sendMessage(); }} className="border p-1 flex-1 rounded text-sm" />
+                <button disabled={isLoading || cooldown > 0} onClick={sendMessage} className="bg-blue-600 text-white px-3 rounded text-sm">{cooldown > 0 ? cooldown : "➤"}</button>
               </div>
-            ) : (
-              <div className="text-center p-2 bg-red-50 text-red-700 text-xs rounded">Дневной лимит исчерпан. Сброс через {timeLeft}.</div>
-            )}
-            {usage.count < 5 && <p className="text-[10px] mt-1 text-slate-500">Осталось {5 - usage.count}/5 запросов сегодня</p>}
+            ) : <p className="text-red-600 text-xs text-center">Лимит исчерпан. Сброс через {timeLeft}</p>}
+            <p className="text-[10px] text-slate-400 mt-1">Осталось {5 - usage.count} из 5 сообщений</p>
           </div>
         </div>
       )}
