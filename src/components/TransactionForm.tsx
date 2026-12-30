@@ -8,10 +8,10 @@ const shopsByCountry: any = {
   "Другая страна": { "Продукты": ["Супермаркет"], "Услуги": ["Парикмахерская", "Спортзал"] }
 };
 
-export default function TransactionForm({ accounts, categories, country, onUpdate }: { accounts: any[], categories: any[], country: string, onUpdate: () => void }) {
+export default function TransactionForm({ accounts, categories, onUpdate }: { accounts: any[], categories: any[], onUpdate: () => void }) {
   const [comment, setComment] = useState("");
   const commentRef = useRef<HTMLInputElement>(null);
-  const countryShops = shopsByCountry[country] || shopsByCountry["Другая страна"];
+  const countryShops = shopsByCountry["Другая страна"];
 
   const [form, setForm] = useState({ type: "expense", amount: "", accountId: "", categoryName: "", date: new Date().toISOString().split('T')[0] });
 

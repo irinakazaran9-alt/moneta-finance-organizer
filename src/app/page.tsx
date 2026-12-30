@@ -15,7 +15,6 @@ import { useSearchParams } from "next/navigation";
 
 function DashboardContent() {
   const searchParams = useSearchParams();
-  const country = searchParams.get("country") || "Украина";
   const month = searchParams.get("month") || (new Date().getMonth() + 1).toString();
   const year = searchParams.get("year") || new Date().getFullYear().toString();
 
@@ -63,7 +62,6 @@ function DashboardContent() {
           Монета
         </h1>
         <div className="flex gap-4">
-          <CountrySelect />
           <ExportCSV transactions={filtered} />
           <CSVImport accounts={accounts} onImport={refreshData} />
         </div>
@@ -131,7 +129,7 @@ function DashboardContent() {
         </div>
 
         <SubscriptionsComponent subs={subs} categories={categories} accounts={accounts} onUpdate={refreshData} />
-        <TransactionForm accounts={accounts} categories={categories} country={country} onUpdate={refreshData} />
+        <TransactionForm accounts={accounts} categories={categories} onUpdate={refreshData} />
 
         <div className="card">
           <h2 className="text-xl font-semibold mb-4 text-[#1b3326]">История операций</h2>
