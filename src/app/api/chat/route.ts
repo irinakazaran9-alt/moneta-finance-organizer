@@ -1,35 +1,28 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
-export async function POST(req: NextRequest) {
-  const { message, userData, history } = await req.json();
-  const apiKey = process.env.GEMINI_API_KEY;
+const ipRequests = new Map<string, { count: number; date: string }>();
 
-  const systemInstruction = "Ты — Монета AI, живой, умный и дружелюбный личный финансовый помощник. Учитывай данные пользователя: " + JSON.stringify(userData) + ". Отвечай строго на русском, по существу, без шаблонных фраз.";
+export async function POST(req: Request) {
+  const ip = req.headers.get("x-forwarded-for") || "unknown";
+  const today = new Date().toISOString().split("T")[0];
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-
-  if (apiKey) {
-    for (const model of models) {
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: message }] }],
-            systemInstruction: { parts: [{ text: systemInstruction }] }
-          })
-        });
-        const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return NextResponse.json({ response: text });
-      } catch (e) { continue; }
-    }
+  const usage = ipRequests.get(ip) || { count: 0, date: today };
+  if (usage.date !== today) {
+    usage.count = 0;
+    usage.date = today;
   }
+  if (usage.count >= 10) {
+    return Response.json({ error: "Лимит запросов (10 в сутки) исчерпан." }, { status: 429 });
+  }
+  
+  usage.count++;
+  ipRequests.set(ip, usage);
 
-  // Fallback
-  const lower = message.toLowerCase();
-  const balance = userData.accounts.reduce((s:any, a:any) => s + Number(a.balance), 0).toFixed(2);
-  if (lower.includes('баланс')) return NextResponse.json({ response: `Твой текущий баланс ${balance}.` });
-  if (lower.includes('бюджет')) return NextResponse.json({ response: `Правило 50/30/20 помогает держать финансы под контролем. Напиши сумму, и я посчитаю пропорции.` });
-  return NextResponse.json({ response: `Я Монета AI, помогу с финансами! Твой баланс ${balance}. Что именно тебя интересует?` });
+  const { message, userData } = await req.json();
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+  const prompt = `Ты финансовый помощник. Вот данные пользователя: ${JSON.stringify(userData)}. Пользователь спрашивает: ${message}`;
+  const result = await model.generateContent(prompt);
+  return Response.json({ response: result.response.text() });
 }
