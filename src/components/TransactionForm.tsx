@@ -3,7 +3,7 @@ import { useState, useRef } from "react";
 import { getStored, setStored } from "@/lib/store";
 
 const shopsByCountry: any = {
-  "Украина": { "Продукты": ["АТБ", "Сильпо", "Фора", "Rozetka"], "Здоровье": ["Аптека", "АНЦ"] },
+  "Украина": { "Продукты": ["Супермаркет", "Фруктовый магазин", "Кофейня", "Транспорт"], "Здоровье": ["Аптека", "Клиника"] },
   "Россия": { "Продукты": ["Пятёрочка", "Магнит", "ВкусВилл", "Ozon"], "Здоровье": ["Аптека"] },
   "Другая страна": { "Продукты": ["Супермаркет"], "Услуги": ["Парикмахерская", "Спортзал"] }
 };
@@ -29,9 +29,15 @@ export default function TransactionForm({ accounts, categories, country, onUpdat
     const accId = form.accountId || accounts[0]?.id;
     if (!accId || !form.amount) return alert("Заполните сумму и выберите счет");
 
+    const accs = getStored("accounts", []);
+    const acc = accs.find(a => a.id === accId);
+    if (!acc) return alert("Счет не найден");
+    if (form.type === "expense" && Number(acc.balance) < Number(form.amount)) {
+        return alert("Недостаточно средств на счете");
+    }
+
     const amount = Number(form.amount) * (form.type === "expense" ? -1 : 1);
     
-    const accs = getStored("accounts", []);
     const accIdx = accs.findIndex(a => a.id === accId);
     if (accIdx > -1) {
         accs[accIdx].balance = Number(accs[accIdx].balance) + amount;
@@ -43,14 +49,15 @@ export default function TransactionForm({ accounts, categories, country, onUpdat
             amount,
             accountId: accId,
             category: form.categoryName || categories[0]?.name,
-            comment: comment || "Без комментария",
+            comment: comment || "Например: Супермаркет или Фруктовый магазин",
             date: form.date
         });
         setStored("transactions", trans);
         onUpdate();
         setForm({...form, amount: ""});
         setComment("");
-        alert("Сохранено!");
+        
+        // Custom toast logic would go here, omitting as per instructions
     }
   };
 
