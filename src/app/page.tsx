@@ -7,7 +7,6 @@ import CSVImport from "@/components/CSVImport";
 import ExportCSV from "@/components/ExportCSV";
 import BudgetCalculator from "@/components/BudgetCalculator";
 import GoalsComponent from "@/components/GoalsComponent";
-import SubscriptionsComponent from "@/components/SubscriptionsComponent";
 import TransactionForm from "@/components/TransactionForm";
 import ExpenseChart from "@/components/ExpenseChart";
 import { useSearchParams } from "next/navigation";
@@ -21,15 +20,21 @@ function DashboardContent() {
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [goals, setGoals] = useState([]);
-  const [subs, setSubs] = useState([]);
   const [categories, setCategories] = useState([]);
 
   const refreshData = () => {
     setAccounts(getStored("accounts", []));
     setTransactions(getStored("transactions", []));
     setGoals(getStored("goals", []));
-    setSubs(getStored("subs", []));
-    setCategories(getStored("categories", initialCategories));
+    
+    const savedCats = getStored("categories", []);
+    const mergedCategories = [...initialCategories];
+    savedCats.forEach((saved: any) => {
+        if (!mergedCategories.find(c => c.name === saved.name)) {
+            mergedCategories.push(saved);
+        }
+    });
+    setCategories(mergedCategories);
   };
 
   useEffect(() => {
@@ -43,6 +48,7 @@ function DashboardContent() {
   });
 
   const totalBalance = accounts.reduce((s, a) => s + Number(a.balance), 0);
+  const totalGoalsSaved = goals.reduce((s, g) => s + Number(g.saved || 0), 0);
   const monthIncome = filtered.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
   const monthExpense = filtered.filter(t => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
 
@@ -68,10 +74,11 @@ function DashboardContent() {
 
       <div className="p-8 max-w-7xl mx-auto space-y-6">
         <AboutSection />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
           <div className="card"><h3 className="text-slate-500">Баланс</h3><p className="text-2xl font-bold">{totalBalance.toFixed(2)}</p></div>
           <div className="card"><h3 className="text-slate-500">Доход (мес)</h3><p className="text-2xl font-bold text-green-700">{monthIncome.toFixed(2)}</p></div>
           <div className="card"><h3 className="text-slate-500">Расход (мес)</h3><p className="text-2xl font-bold text-red-700">{monthExpense.toFixed(2)}</p></div>
+          <div className="card"><h3 className="text-slate-500">В целях</h3><p className="text-2xl font-bold text-amber-500">{totalGoalsSaved.toFixed(2)}</p></div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -118,17 +125,10 @@ function DashboardContent() {
                  }
                }} className="bg-[#263238] text-white p-2 rounded hover:bg-[#37474f] transition-colors text-sm">Добавить счет</button>
             </div>
-            <button onClick={() => {
-                if (confirm("Вы уверены, что хотите удалить все данные?")) {
-                    localStorage.clear();
-                    refreshData();
-                }
-            }} className="w-full mt-4 text-red-500 text-xs hover:underline">Очистить все данные</button>
           </div>
           <GoalsComponent goals={goals} accounts={accounts} onUpdate={refreshData} />
         </div>
 
-        <SubscriptionsComponent subs={subs} categories={categories} accounts={accounts} onUpdate={refreshData} />
         <TransactionForm accounts={accounts} categories={categories} onUpdate={refreshData} />
 
         <div className="card">
@@ -158,6 +158,12 @@ function DashboardContent() {
               ))}
             </tbody>
           </table>
+          <button onClick={() => {
+              if (confirm("Вы уверены, что хотите удалить все данные?")) {
+                  localStorage.clear();
+                  refreshData();
+              }
+          }} className="w-full mt-6 text-red-500 text-sm hover:underline">Очистить все данные</button>
         </div>
       </div>
       <Footer />

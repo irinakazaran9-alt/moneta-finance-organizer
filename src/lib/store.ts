@@ -1,12 +1,22 @@
 export const initialCategories = [
-  { name: "Еда", type: "expense" },
+  { name: "Еда и продукты", type: "expense" },
+  { name: "Кафе и сладости", type: "expense" },
   { name: "Транспорт", type: "expense" },
-  { name: "Жилье", type: "expense" },
-  { name: "Здоровье", type: "expense" },
-  { name: "Красота и услуги", type: "expense" },
-  { name: "Развлечения", type: "expense" },
+  { name: "Здоровье и аптека", type: "expense" },
+  { name: "Одежда и обувь", type: "expense" },
+  { name: "Красота и уход", type: "expense" },
+  { name: "Дом и быт", type: "expense" },
+  { name: "Коммунальные услуги", type: "expense" },
+  { name: "Подписки и сервисы", type: "expense" },
+  { name: "Развлечения и отдых", type: "expense" },
+  { name: "Подарки", type: "expense" },
+  { name: "Образование", type: "expense" },
+  { name: "Прочие расходы", type: "expense" },
   { name: "Зарплата", type: "income" },
-  { name: "Другое", type: "expense" }
+  { name: "Подработка", type: "income" },
+  { name: "Подарки и переводы", type: "income" },
+  { name: "Кэшбэк и бонусы", type: "income" },
+  { name: "Прочие доходы", type: "income" }
 ];
 
 export const getStored = (key: string, init: any) => {

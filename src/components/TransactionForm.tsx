@@ -2,16 +2,11 @@
 import { useState, useRef } from "react";
 import { getStored, setStored } from "@/lib/store";
 
-const shopsByCountry: any = {
-  "Украина": { "Продукты": ["Супермаркет", "Фруктовый магазин", "Кофейня", "Транспорт"], "Здоровье": ["Аптека", "Клиника"] },
-  "Россия": { "Продукты": ["Пятёрочка", "Магнит", "ВкусВилл", "Ozon"], "Здоровье": ["Аптека"] },
-  "Другая страна": { "Продукты": ["Супермаркет"], "Услуги": ["Парикмахерская", "Спортзал"] }
-};
+const SHIPS_LIST = ["Магазин", "Аптека", "Кофейня", "Транспорт", "Онлайн-покупки", "Коммунальные услуги", "Развлечения"];
 
 export default function TransactionForm({ accounts, categories, onUpdate }: { accounts: any[], categories: any[], onUpdate: () => void }) {
   const [comment, setComment] = useState("");
   const commentRef = useRef<HTMLInputElement>(null);
-  const countryShops = shopsByCountry["Другая страна"];
 
   const [form, setForm] = useState({ type: "expense", amount: "", accountId: "", categoryName: "", date: new Date().toISOString().split('T')[0] });
 
@@ -19,7 +14,6 @@ export default function TransactionForm({ accounts, categories, onUpdate }: { ac
     const val = e.target.value;
     if (val === "Другое") {
         setComment("");
-        commentRef.current?.focus();
     } else if (val) {
         setComment(val);
     }
@@ -51,15 +45,13 @@ export default function TransactionForm({ accounts, categories, onUpdate }: { ac
             amount,
             accountId: accId,
             category: form.categoryName || categories[0]?.name,
-            comment: comment || "Например: Супермаркет или Фруктовый магазин",
+            comment: comment || "",
             date: form.date
         });
         setStored("transactions", trans);
         onUpdate();
         setForm({...form, amount: ""});
         setComment("");
-        
-        // Custom toast logic would go here, omitting as per instructions
     }
   };
 
@@ -70,11 +62,8 @@ export default function TransactionForm({ accounts, categories, onUpdate }: { ac
       <div>
         <label className="block text-sm font-medium mb-1">Место / Магазин</label>
         <select className="border p-2 rounded w-full bg-white" onChange={handleShopChange}>
-            <option value="">Выберите...</option>
-            {Object.entries(countryShops).map(([cat, items]: any) => (
-                <optgroup key={cat} label={cat}>{items.map((i: string) => <option key={i} value={i}>{i}</option>)}</optgroup>
-            ))}
-            <option value="Другое">✏️ Другое (вписать своё)</option>
+            <option value="Другое">Другое (вписать своё)</option>
+            {SHIPS_LIST.map(item => <option key={item} value={item}>{item}</option>)}
         </select>
       </div>
 
